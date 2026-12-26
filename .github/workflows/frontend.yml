@@ -49,3 +49,9 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      # Cloudflare Workers 向けのビルドが通るか
+      - name: Build for Cloudflare
+        run: npm run build:cloudflare
+        env:
+          NEXT_PUBLIC_BACKEND_URL: ""
