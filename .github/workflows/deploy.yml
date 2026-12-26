@@ -4,6 +4,11 @@ on:
   push:
     branches:
       - main
+    # Hono の API（api/）と文書は、さくらの本番では動かしていないので、変えてもデプロイしない
+    paths-ignore:
+      - 'api/**'
+      - 'docs/**'
+      - '**/*.md'
 
 jobs:
   build_and_push:

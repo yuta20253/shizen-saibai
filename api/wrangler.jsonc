@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "shizen-saibai-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  // database_id とルートは、Cloudflare のアカウントを用意してから入れる（フェーズ 2）。
+  // 手元の開発では database_id は使われない。
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "shizen-saibai",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "drizzle",
+    },
+  ],
+  "r2_buckets": [
+    { "binding": "IMAGES", "bucket_name": "shizen-saibai-images" },
+  ],
+  "vars": {
+    // パスワード再設定メールに書くリンクの先
+    "FRONTEND_URL": "https://zasso-lens.com",
+    // 1 人が 24 時間に診断できる回数
+    "DIAGNOSIS_DAILY_LIMIT": "20",
+  },
+  // 秘密の値（JWT_SECRET・IMAGE_URL_SECRET・OPENAI_API_KEY）は wrangler secret put で入れる。
+  // 手元では .dev.vars に書く。
+}

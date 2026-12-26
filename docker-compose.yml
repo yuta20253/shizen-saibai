@@ -35,22 +35,5 @@ services:
     tty: true
     stdin_open: true
 
-  api:
-    build: ./api
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-
-    ports:
-      - "8000:8000"
-    volumes:
-      - ./api:/app
-    depends_on:
-      db:
-        condition: service_healthy
-    environment:
-      DB_HOST: db
-      DB_PORT: 3306
-      DB_USER: user
-      DB_PASSWORD: password
-
 volumes:
   mysql_data:
