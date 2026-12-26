@@ -63,12 +63,8 @@ export const LoginPresenter = ({
 
       <PrimaryCta type="submit">ログイン</PrimaryCta>
 
+      {/* 再設定メールの送信サービスをつなぐまで、/password/reset への導線は出さない */}
       <Box sx={{ textAlign: 'center', mt: 3 }}>
-        <Link href="/password/reset" style={{ color: '#557a3e', fontWeight: 700 }}>
-          パスワードをお忘れですか？
-        </Link>
-      </Box>
-      <Box sx={{ textAlign: 'center', mt: 1.5 }}>
         <Link href="/signup" style={{ color: '#557a3e' }}>
           アカウントをお持ちでない方はこちら
         </Link>
