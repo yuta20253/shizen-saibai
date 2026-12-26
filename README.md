@@ -27,8 +27,6 @@
 * React: 19.1.0
 * Rails:  7.1.5
 * Ruby: 3.4.4
-* Python: 3.13
-* FastAPI: 0.115.12
 * MySQL: 8.0.32
 
 # 使い方
@@ -75,11 +73,10 @@ npm ci
 npm run dev
 ```
 
-## FastAPI
+## API（Hono・移行中）
 
-```
-http://localhost:8000/ # アクセスするだけ
-```
+Rails の API を Hono に書き直しています。動かし方は [api/README.md](api/README.md)、計画は [docs/cloudflare-migration.md](docs/cloudflare-migration.md) を見てください。
+
 # プロジェクト構成
 ```
 .
