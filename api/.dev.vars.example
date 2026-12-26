@@ -1,0 +1,9 @@
+# 手元の開発用（.dev.vars にコピーして使う。.dev.vars は git に入れない）
+# localhost へのリクエストでだけ効く。CORS を開け、再設定メールを送らずにログに出す
+LOCAL_DEV=true
+FRONTEND_URL=http://localhost:3000
+# 手元専用の値。本番とは別の値にする
+JWT_SECRET=local-only-jwt-secret
+IMAGE_URL_SECRET=local-only-image-url-secret
+# 診断を手元で試すときだけ入れる
+OPENAI_API_KEY=
