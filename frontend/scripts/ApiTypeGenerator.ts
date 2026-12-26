@@ -8,7 +8,7 @@ mkdirSync(outDir, { recursive: true });
 async function main() {
   try {
     await generateApi({
-      url: 'http://localhost:5000/api-docs/v1/swagger.yaml',
+      url: 'http://localhost:8888/api/v1/openapi.json',
       output: outDir,
       fileName: 'Api.ts',
     });
