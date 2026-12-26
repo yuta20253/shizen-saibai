@@ -6,6 +6,8 @@
     "dev": "next dev -p 3000 ",
     "build": "next build",
     "start": "next start",
+    "build:cloudflare": "opennextjs-cloudflare build",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "types-check": "tsc --pretty --noEmit",
     "format:check": "prettier '**/*.{js,ts,tsx,json}' --check",
     "lint": "eslint \"**/*.{js,ts,tsx}\" --max-warnings=0",
@@ -25,6 +27,7 @@
     "swiper": "^11.2.10"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.21.2",
     "@types/node": "^20",
     "@types/prettier": "^2.7.3",
     "@types/react": "^19",
@@ -38,6 +41,7 @@
     "prettier": "^3.2.5",
     "swagger-typescript-api": "^13.2.7",
     "ts-node": "^10.9.2",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "wrangler": "^4.177.0"
   }
 }
