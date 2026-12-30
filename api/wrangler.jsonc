@@ -4,6 +4,10 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
+  // 切り替えのときに、ここに zasso-lens.com/api/* を足す
+  "routes": [
+    { "pattern": "stg.zasso-lens.com/api/*", "zone_name": "zasso-lens.com" },
+  ],
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": true },

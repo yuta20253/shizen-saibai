@@ -6,6 +6,8 @@
     "dev": "next dev -p 3000 ",
     "build": "next build",
     "start": "next start",
+    "build:cloudflare": "opennextjs-cloudflare build",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "types-check": "tsc --pretty --noEmit",
     "format:check": "prettier '**/*.{js,ts,tsx,json}' --check",
     "lint": "eslint \"**/*.{js,ts,tsx}\" --max-warnings=0",
@@ -18,13 +20,14 @@
     "@mui/icons-material": "^7.2.0",
     "@mui/material": "^7.2.0",
     "axios": "^1.10.0",
-    "next": "15.5.23",
+    "next": "15.5.31",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-hook-form": "^7.60.0",
     "swiper": "^11.2.10"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.21.2",
     "@types/node": "^20",
     "@types/prettier": "^2.7.3",
     "@types/react": "^19",
@@ -32,12 +35,13 @@
     "@typescript-eslint/eslint-plugin": "^6.21.0",
     "@typescript-eslint/parser": "^6.21.0",
     "eslint": "^8.57.0",
-    "eslint-config-next": "15.5.23",
+    "eslint-config-next": "15.5.31",
     "eslint-config-prettier": "^9.0.0",
     "eslint-plugin-prettier": "^5.0.1",
     "prettier": "^3.2.5",
     "swagger-typescript-api": "^13.2.7",
     "ts-node": "^10.9.2",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "wrangler": "^4.177.0"
   }
 }

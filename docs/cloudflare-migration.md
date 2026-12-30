@@ -5,7 +5,7 @@
 | | 内容 | 担当 |
 | --- | --- | --- |
 | **フェーズ 1（この計画の中心）** | Rails API を Hono に書き直し、手元でフロントとつないで動かす | `centerRyo` |
-| フェーズ 2 | Cloudflare に出し、データを移して切り替える | `centerRyo` |
+| フェーズ 2 | Cloudflare に出して切り替える | `centerRyo` |
 
 **状態（2026-12-26）：** 15 本の API とテストができた。残りは「4. 進め方」のとおり。
 
@@ -159,38 +159,77 @@ OpenAI のモデルは `gpt-4o` のまま変えません。変えるなら、移
 | 対応表の「とうもろこし」が `vegetables` に無い | エノコログサと判定されると診断が失敗する | 野菜に足した |
 | 雑草の「ヤブカラシ」が対応表に無い（同じ植物の「ヤブガラシ」はある） | ヤブカラシと判定されると診断が失敗する | 対応表にある 183 件だけを判定の候補にした |
 
-本番のデータにも同じ不整合があるはずなので、フェーズ 2 のデータ移行でも同じ直しを入れます。雑草・土壌・野菜の ID が本番と初期データで同じかを、移行の前に確かめます。
+フェーズ 2 では、本番のデータを移さず、この直した初期データを入れます。
 
 対応表の pH 6 は画面では「やや アルカリ性」ですが、理由の文に「やや酸性」と書かれた行があります。中身の確認が要るので、変えていません。
 
-## 6. フェーズ 2 の見通し
+## 6. フェーズ 2 の進め方
 
-フェーズ 1 が終わる頃に詳しくします。画面操作の手順は [new-ohgetsu の移行手順](https://github.com/centerRyo/new-ohgetsu/blob/main/docs/cloudflare-migration.md)を元にします。
+**方針（2026-12-26 に見直し）：** 利用者がいないため、さくらのデータは移さず、空の D1 に初期データだけを入れて切り替える。画面は、切り替えの間も表示したままにする。進める前に、`users` と `diagnoses` の件数を見て、ほかの人の登録が無いことを確かめる（あれば方針を見直す）。
 
-| 段階 | すること | 担当 |
+| 段階 | すること | 状態 |
 | --- | --- | --- |
-| A. アカウント | shizen-saibai 専用のアカウント・D1・R2 を用意し、共同で開発する人を招待する | `centerRyo` |
-| B. web | Next.js を OpenNext で Workers に載せる | `centerRyo` |
-| C. ドメイン | DNS を Cloudflare に移す（行き先はさくらのまま） | ドメインの管理者 |
-| D. データの練習 | MySQL の dump を D1 用に変換し、件数を比べる | `centerRyo` |
-| E. ステージング | `stg.zasso-lens.com` で通して確かめる | `centerRyo` |
-| F. 切り替え | 書き込みを止め、最新のデータを入れ、本番のルートを足す | `centerRyo` |
-| G. 片付け | 1〜2 週間後に、Rails・nginx・さくらの VM を片付ける | `centerRyo` |
+| A. さくらの保全 | 自動デプロイ（`deploy.yml`）を止める。DB の dump を 1 回取り、VM のディスクを空ける | 自動デプロイは停止済み。ほかは残り |
+| B. コード | Next.js を OpenNext で Workers に載せる。デプロイの workflow を作る | 済み |
+| C. アカウント | Cloudflare のアカウントを決め、D1・R2・秘密の値・API トークンを用意する | 残り |
+| D. ドメイン | DNS を Cloudflare に移す（行き先はさくらのまま） | 残り |
+| E. ステージング | `stg.zasso-lens.com` で、登録から診断・履歴・退会まで通して確かめる | 残り |
+| F. 切り替え | 本番のルートを足す | 残り |
+| G. 片付け | 1〜2 週間後に、Rails・nginx・さくらの VM を片付ける | 残り |
 
-- **専用のアカウントにする理由：** D1 の権限はデータベースごとに絞れず、アカウント内のすべてに及ぶ（2026-12 時点）。アカウントを分ければ、ほかのプロジェクトに影響せずに書き込み権限を渡せる
-- **Workers は有料プラン（月 $5〜）を使う。** 無料プランの CPU 時間は 1 リクエスト 10ms までで、今のハッシュ（bcrypt・コスト 12）の確認は収まらない見込み
-- 秘密の値はすべて新しく発行する。利用者は切り替えのときに 1 回ログインし直す（パスワードはそのまま使える）
-- `db/seeds/users` のサンプル利用者は、本番に入れない
+### A. さくらの保全
+
+- 診断画像は rails のコンテナの中にあり、コンテナを作り直すと消える。残したいものがあれば、先に `docker cp rails:/rails/storage` で取り出す
+- 自動デプロイは、切り替えまで再開しない
 - dump には個人情報が入る。リポジトリの外に置き、終わったら消す
+
+### C. アカウント
+
+`api/` で実行する。`whoami` で、目的のアカウントであることを必ず確かめる。
+
+```sh
+npx wrangler login && npx wrangler whoami
+npx wrangler d1 create shizen-saibai --location apac      # database_id を wrangler.jsonc に入れる
+npx wrangler r2 bucket create shizen-saibai-images --location apac
+npx wrangler d1 migrations apply shizen-saibai --remote
+npx wrangler d1 execute shizen-saibai --remote --file=./seed/seed.sql
+npx wrangler secret put JWT_SECRET                        # IMAGE_URL_SECRET・OPENAI_API_KEY も同じ
+```
+
+- 途中で、設定ファイルに書き足すか、手元で本番の資源を使うかを聞かれたら、どちらも no と答える
+- 秘密の値はすべて新しく発行する
+- OpenAI には月額の利用上限を設定する（登録は誰でもできるため）
+- GitHub の Secrets に `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を入れる
+
+### D. ドメイン（画面を途切れさせない順番）
+
+1. Cloudflare にドメインを追加し、今の DNS レコードを写す。A レコードは **DNS only** にする
+2. ネームサーバーを Cloudflare に変える。通信はさくらに直接届くので、今の証明書がそのまま使われる
+3. Cloudflare の証明書が Active になるのを待つ
+4. SSL/TLS を **Full (strict)** にしてから、A レコードを **Proxied** に変える。Always Use HTTPS は切り替えまで OFF（さくらの証明書の更新が http で確認を受けるため）
+5. `stg` の AAAA レコード（`100::`・Proxied）を足す
+
+### E. ステージング
+
+GitHub Actions の「Deploy to Cloudflare」を手動で動かす。登録とログインの CPU 時間を、Workers の画面で必ず見る（bcrypt が重く、無料プランの上限 10ms を大きく超える見込み。`Error 1102` が出たら有料プランにする）。
+
+### F. 切り替え
+
+1. `frontend/wrangler.jsonc` に `zasso-lens.com/*`、`api/wrangler.jsonc` に `zasso-lens.com/api/*` のルートを足してデプロイする
+2. `www` を `zasso-lens.com` に転送し、Always Use HTTPS と HSTS を ON にする（HSTS は今の nginx が付けている）
+3. `deploy-cloudflare.yml` を、main への push でも動くようにする
+
+戻すときは、Cloudflare の画面で 2 つのルートを外し、Always Use HTTPS を OFF にする。
 
 ## 7. 決めること
 
-| 決めること | 期限 | 案 |
-| --- | --- | --- |
-| 24 時間の診断回数の上限 | フェーズ 2 まで | 20 回（仮に設定済み。`wrangler.jsonc` で変えられる） |
-| 再設定メールの送信サービスと差出人 | フェーズ 2 まで | |
-| 専用アカウントで進めるか | フェーズ 2 まで | 専用にする |
-| ドメインの管理画面と、さくらの VM に入れる人 | フェーズ 2 まで | |
+| 決めること | 案 |
+| --- | --- |
+| Cloudflare のアカウント | 個人のアカウント |
+| Workers のプラン | 無料で始め、ステージングで足りなければ有料（月 $5〜） |
+| 24 時間の診断回数の上限 | 20 回（仮に設定済み。`wrangler.jsonc` で変えられる） |
+| 再設定メールの送信サービス | 後回し。つなぐまで、ログイン画面に導線を出さない |
+| ドメインの管理画面と、さくらの VM に入れる人 | |
 
 ## 参考
 
