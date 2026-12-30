@@ -14,6 +14,7 @@ import {
 import { ImagePreviewDialog } from '../ImagePreviewDialog';
 import { CaptureGuide, HIDE_GUIDE_KEY } from '../CaptureGuide';
 import { DiagnosisProgress } from '../DiagnosisProgress';
+import { resizeImage, UnsupportedImageError } from '@/libs/resizeImage';
 
 /** 親から uploader.open() を呼んで撮影フローを開始する。 */
 export type ImageCaptureUploaderHandle = {
@@ -63,13 +64,13 @@ export const ImageCaptureUploader = forwardRef<ImageCaptureUploaderHandle, Props
   };
 
   const uploadImage = async (file: File) => {
-    const formData = new FormData();
-    formData.append('image', file);
     setUploading(true);
     setProgress(0);
     setError(null);
 
     try {
+      const formData = new FormData();
+      formData.append('image', await resizeImage(file));
       const token = localStorage.getItem('token');
       const url = process.env.NEXT_PUBLIC_BACKEND_URL + '/api/v1/diagnosis';
       const response = await axios.post(url, formData, {
@@ -173,6 +174,13 @@ ImageCaptureUploader.displayName = 'ImageCaptureUploader';
 
 // バックエンドのステータスに応じてユーザー向けの案内を組み立てる
 const toErrorState = (err: unknown): ErrorState => {
+  if (err instanceof UnsupportedImageError) {
+    return {
+      title: 'この写真は使えませんでした',
+      message: '別の写真を選ぶか、カメラで撮り直してみてください。',
+      retryable: false,
+    };
+  }
   const status = axios.isAxiosError(err) ? err.response?.status : undefined;
   if (status === 400 || status === 422) {
     return {
