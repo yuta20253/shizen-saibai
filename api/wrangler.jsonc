@@ -1,23 +1,23 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "shizen-saibai-api",
+  // zasso-lens のアカウント。ほかのアカウントに誤って出さないように固定する（秘密の値ではない）
+  "account_id": "6095071820b1194d041822a3fc4e2cfd",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  // 切り替えのときに、ここに zasso-lens.com/api/* を足す
   "routes": [
-    { "pattern": "stg.zasso-lens.com/api/*", "zone_name": "zasso-lens.com" },
+    { "pattern": "zasso-lens.com/api/*", "zone_name": "zasso-lens.com" },
   ],
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": true },
-  // database_id とルートは、Cloudflare のアカウントを用意してから入れる（フェーズ 2）。
-  // 手元の開発では database_id は使われない。
+  // 手元の開発では database_id は使われない（手元の D1 を使う）
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "shizen-saibai",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "db0574ef-16d6-44f7-8555-edc5c29ad72d",
       "migrations_dir": "drizzle",
     },
   ],
