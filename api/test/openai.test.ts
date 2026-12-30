@@ -36,8 +36,12 @@ describe('createWeedIdentifier', () => {
   });
 
   it('利用制限', async () => {
-    const { result } = identify(new Response('', { status: 429 }));
+    const { result } = identify(
+      new Response('insufficient_quota', { status: 429 })
+    );
     await expect(result).rejects.toBeInstanceOf(RateLimitExceeded);
+    // 残高不足か混雑かを、ログで見分けられる
+    await expect(result).rejects.toThrow('insufficient_quota');
   });
 
   it.each(['not json', 'null', '{}', '{"weed_name":"バラ"}'])(

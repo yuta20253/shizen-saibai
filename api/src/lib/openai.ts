@@ -98,11 +98,11 @@ export const createWeedIdentifier =
       body: JSON.stringify(buildRequest(dataUrl, weedNames)),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (response.status === 429) throw new RateLimitExceeded();
     if (!response.ok) {
-      throw new Error(
-        `OpenAI ${response.status}: ${(await response.text()).slice(0, 500)}`
-      );
+      const detail = `OpenAI ${response.status}: ${(await response.text()).slice(0, 500)}`;
+      // 429 は、混雑だけでなく残高不足でも返る。見分けられるように本文を残す（ログにだけ出る）
+      if (response.status === 429) throw new RateLimitExceeded(detail);
+      throw new Error(detail);
     }
     const data = (await response.json()) as {
       choices?: { message?: { content?: string | null } }[];
