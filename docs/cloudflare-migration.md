@@ -7,7 +7,7 @@
 | **フェーズ 1（この計画の中心）** | Rails API を Hono に書き直し、手元でフロントとつないで動かす | `centerRyo` |
 | フェーズ 2 | Cloudflare に出して切り替える | `centerRyo` |
 
-**状態（2026-12-26）：** 15 本の API とテストができた。残りは「4. 進め方」のとおり。
+**状態（2026-12-31）：** 本番（`zasso-lens.com`）は Cloudflare で動いている。残りは、実際の写真での診断の確認と、さくらの片付け（「6. フェーズ 2 の進め方」）。
 
 フェーズ 1 は手元だけで進められます。Cloudflare のアカウントは要りません。本番は、フェーズ 2 で切り替えるまで Rails のまま動きます。
 
@@ -169,18 +169,20 @@ OpenAI のモデルは `gpt-4o` のまま変えません。変えるなら、移
 
 | 段階 | すること | 状態 |
 | --- | --- | --- |
-| A. さくらの保全 | 自動デプロイ（`deploy.yml`）を止める。DB の dump を 1 回取り、VM のディスクを空ける | 自動デプロイは停止済み。ほかは残り |
+| A. さくらの保全 | 自動デプロイ（`deploy.yml`）を止める。DB の dump を 1 回取る | 自動デプロイは停止済み。dump は残り |
 | B. コード | Next.js を OpenNext で Workers に載せる。デプロイの workflow を作る | 済み |
-| C. アカウント | Cloudflare のアカウントを決め、D1・R2・秘密の値・API トークンを用意する | 残り |
-| D. ドメイン | DNS を Cloudflare に移す（行き先はさくらのまま） | 残り |
-| E. ステージング | `stg.zasso-lens.com` で、登録から診断・履歴・退会まで通して確かめる | 残り |
-| F. 切り替え | 本番のルートを足す | 残り |
-| G. 片付け | 1〜2 週間後に、Rails・nginx・さくらの VM を片付ける | 残り |
+| C. アカウント | 専用のアカウントに、D1・R2・秘密の値を用意する | 済み（GitHub 用の API トークンは残り） |
+| D. ドメイン | DNS を Cloudflare に移す（行き先はさくらのまま） | 済み |
+| E. 切り替え | 本番のルートを付け、A レコードを Proxied にする | 済み（2026-12-31） |
+| F. 確認 | 実際の写真で診断し、結果と履歴に画像が出ることを見る | **残り** |
+| G. 片付け | さくらのサーバーと、Rails・nginx・古い workflow を消す | 残り（F の後） |
+
+ステージングは作らない。利用者がおらず、A レコードが DNS only の間は、ルートを付けてデプロイしても本番に影響しないため。その間に Cloudflare のエッジに直接つないで（`curl --resolve`）、画面と API を確かめた。
 
 ### A. さくらの保全
 
 - 診断画像は rails のコンテナの中にあり、コンテナを作り直すと消える。残したいものがあれば、先に `docker cp rails:/rails/storage` で取り出す
-- 自動デプロイは、切り替えまで再開しない
+- `deploy.yml` は再開しない（片付けで消す）
 - dump には個人情報が入る。リポジトリの外に置き、終わったら消す
 
 ### C. アカウント
@@ -199,37 +201,47 @@ npx wrangler secret put JWT_SECRET                        # IMAGE_URL_SECRET・O
 - 途中で、設定ファイルに書き足すか、手元で本番の資源を使うかを聞かれたら、どちらも no と答える
 - 秘密の値はすべて新しく発行する
 - OpenAI には月額の利用上限を設定する（登録は誰でもできるため）
-- GitHub の Secrets に `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を入れる
 
 ### D. ドメイン（画面を途切れさせない順番）
 
 1. Cloudflare にドメインを追加し、今の DNS レコードを写す。A レコードは **DNS only** にする
 2. ネームサーバーを Cloudflare に変える。通信はさくらに直接届くので、今の証明書がそのまま使われる
 3. Cloudflare の証明書が Active になるのを待つ
-4. SSL/TLS を **Full (strict)** にしてから、A レコードを **Proxied** に変える。Always Use HTTPS は切り替えまで OFF（さくらの証明書の更新が http で確認を受けるため）
-5. `stg` の AAAA レコード（`100::`・Proxied）を足す
+4. SSL/TLS を **Full (strict)** にする。Always Use HTTPS は切り替えまで OFF（さくらの証明書の更新が http で確認を受けるため）
 
-### E. ステージング
+### E. 切り替え
 
-GitHub Actions の「Deploy to Cloudflare」を手動で動かす。登録とログインの CPU 時間を、Workers の画面で必ず見る（bcrypt が重く、無料プランの上限 10ms を大きく超える見込み。`Error 1102` が出たら有料プランにする）。
+1. `api/wrangler.jsonc` に `zasso-lens.com/api/*`、`frontend/wrangler.jsonc` に `zasso-lens.com/*` のルートを書いてデプロイする
+2. A レコードを **Proxied** に変える。ここで切り替わる
+3. `www` を `zasso-lens.com` に転送し、Always Use HTTPS を ON にする
 
-### F. 切り替え
+戻すときは、A レコードを DNS only に戻し、Always Use HTTPS を OFF にする（さくらのサーバーを消すまで）。
 
-1. `frontend/wrangler.jsonc` に `zasso-lens.com/*`、`api/wrangler.jsonc` に `zasso-lens.com/api/*` のルートを足してデプロイする
-2. `www` を `zasso-lens.com` に転送し、Always Use HTTPS と HSTS を ON にする（HSTS は今の nginx が付けている）
-3. `deploy-cloudflare.yml` を、main への push でも動くようにする
+### F. 確認
 
-戻すときは、Cloudflare の画面で 2 つのルートを外し、Always Use HTTPS を OFF にする。
+登録・ログイン・プロフィールの取得・退会と、画面の表示、`http` と `www` の転送は確かめた。診断（OpenAI・R2 への保存・画像の表示）はまだ。
+
+登録とログインは bcrypt が重く、無料プランの CPU の上限（10ms）を超えているとみられる。今は通っているが、`Error 1102` が出たら有料プラン（月 $5〜）にする。
+
+### G. 片付け（F が通ってから。さくらには戻せなくなる）
+
+1. `users` と `diagnoses` の件数を見て、ほかの人の登録が無いことを確かめ、dump を手元に残す
+2. A レコードを、AAAA `100::`（Proxied）に置き換える（手放した IP アドレスが他人に割り当てられても、そこを指さないように）。使っていない MX も消す
+3. さくらのサーバーとディスクを消す。**ドメインの契約は残す**
+4. さくらの古い DNS のゾーンは、ネームサーバーの変更から 2 日以上たってから消す
+5. さくらで使っていた秘密の値（OpenAI・Docker Hub・SSH の鍵）を無効にし、GitHub の Secrets から消す
+6. GitHub の Secrets に `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を入れ、`deploy-cloudflare.yml` を main への push でも動くようにする
+7. `rails/`・`nginx/`・`docker-compose*.yml`・`deploy.yml`・`rails.yml` を消し、README を直す
+8. HSTS を Cloudflare で ON にする（前は nginx が付けていた）
 
 ## 7. 決めること
 
 | 決めること | 案 |
 | --- | --- |
-| Cloudflare のアカウント | 個人のアカウント |
-| Workers のプラン | 無料で始め、ステージングで足りなければ有料（月 $5〜） |
+| Cloudflare のアカウント | 専用のアカウント（`zasso-lens`）を作った |
+| Workers のプラン | 無料で始め、足りなければ有料（月 $5〜） |
 | 24 時間の診断回数の上限 | 20 回（仮に設定済み。`wrangler.jsonc` で変えられる） |
 | 再設定メールの送信サービス | 後回し。つなぐまで、ログイン画面に導線を出さない |
-| ドメインの管理画面と、さくらの VM に入れる人 | |
 
 ## 参考
 
