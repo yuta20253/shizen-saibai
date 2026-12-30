@@ -1,6 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "shizen-saibai-web",
+  // zasso-lens のアカウント。ほかのアカウントに誤って出さないように固定する（秘密の値ではない）
+  "account_id": "6095071820b1194d041822a3fc4e2cfd",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -8,9 +10,8 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
-  // /api/* は、より具体的な API の Worker のルートが優先される。
-  // 切り替えのときに、ここに zasso-lens.com/* を足す
-  "routes": [{ "pattern": "stg.zasso-lens.com/*", "zone_name": "zasso-lens.com" }],
+  // /api/* は、より具体的な API の Worker のルートが優先される
+  "routes": [{ "pattern": "zasso-lens.com/*", "zone_name": "zasso-lens.com" }],
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": true }
