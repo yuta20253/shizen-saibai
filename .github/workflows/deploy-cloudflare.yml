@@ -1,8 +1,8 @@
 name: Deploy to Cloudflare
 
 # テストを通したうえで、API（D1 の migration を含む）と web を Cloudflare Workers に出す。
-# アカウント・D1・ドメインの用意ができるまでは、手動でだけ動かす。
-# 切り替えの後に、main への push でも動くようにする（docs/cloudflare-migration.md）
+# GitHub の Secrets に API トークンを入れるまでは、手動でだけ動かす。
+# 入れた後に、main への push でも動くようにする（docs/cloudflare-migration.md）
 on:
   workflow_dispatch:
 
@@ -72,7 +72,7 @@ jobs:
       - name: Build
         run: npm run build:cloudflare
         env:
-          # API は同じドメインの /api/v1 にある。空にして相対パスで呼べば、stg でも本番でも同じビルドが使える
+          # API は同じドメインの /api/v1 にある。空にして相対パスで呼ぶ
           NEXT_PUBLIC_BACKEND_URL: ''
 
       - name: Deploy web
