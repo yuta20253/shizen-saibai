@@ -7,9 +7,9 @@
 | **フェーズ 1（この計画の中心）** | Rails API を Hono に書き直し、手元でフロントとつないで動かす | `centerRyo` |
 | フェーズ 2 | Cloudflare に出して切り替える | `centerRyo` |
 
-**状態（2026-12-31）：** 本番（`zasso-lens.com`）は Cloudflare で動いている。残りは、実際の写真での診断の確認と、さくらの片付け（「6. フェーズ 2 の進め方」）。
+**状態（2026-12-31）：** 移行は終わり、本番は Cloudflare だけで動いている。さくらのサーバーは消した。残りは「6. フェーズ 2 の進め方」の F と G。
 
-フェーズ 1 は手元だけで進められます。Cloudflare のアカウントは要りません。本番は、フェーズ 2 で切り替えるまで Rails のまま動きます。
+この文書は、移行の記録として残しています。`rails/` は参考に残していますが、本番では使っていません。`nginx/`・`docker-compose*.yml`・`deploy.yml` などは消しました。見るときは `git show db37d08:docker-compose.yml` のように取り出せます。
 
 手本は、同じ構成で移行を終えた [new-ohgetsu](https://github.com/centerRyo/new-ohgetsu) です。迷ったら [`api/`](https://github.com/centerRyo/new-ohgetsu/tree/main/api) の書き方に合わせてください。
 
@@ -115,7 +115,7 @@ api/
 | 実際の写真で診断し、画面を通して確かめる | **残り**（OpenAI のキーが要る） |
 | 再設定メールの送信サービスをつなぐ | **残り**（サービスを決めてから） |
 
-`rails/` は、フェーズ 2 の片付けまで消しません。動かし方は [api/README.md](../api/README.md) にあります。
+動かし方は [api/README.md](../api/README.md) にあります。
 
 ### Rails との突き合わせ
 
@@ -169,13 +169,13 @@ OpenAI のモデルは `gpt-4o` のまま変えません。変えるなら、移
 
 | 段階 | すること | 状態 |
 | --- | --- | --- |
-| A. さくらの保全 | 自動デプロイ（`deploy.yml`）を止める。DB の dump を 1 回取る | 自動デプロイは停止済み。dump は残り |
+| A. さくらの保全 | 自動デプロイ（`deploy.yml`）を止める。DB の dump を 1 回取る | 自動デプロイは停止し、`deploy.yml` も消した |
 | B. コード | Next.js を OpenNext で Workers に載せる。デプロイの workflow を作る | 済み |
 | C. アカウント | 専用のアカウントに、D1・R2・秘密の値を用意する | 済み（GitHub 用の API トークンは残り） |
 | D. ドメイン | DNS を Cloudflare に移す（行き先はさくらのまま） | 済み |
 | E. 切り替え | 本番のルートを付け、A レコードを Proxied にする | 済み（2026-12-31） |
-| F. 確認 | 実際の写真で診断し、結果と履歴に画像が出ることを見る | **残り** |
-| G. 片付け | さくらのサーバーと、Rails・nginx・古い workflow を消す | 残り（F の後） |
+| F. 確認 | 実際の写真で診断し、結果と履歴に画像が出ることを見る | **残り**（OpenAI が 429 を返している。残高の確認待ち） |
+| G. 片付け | さくらのサーバーと、nginx・Docker の設定・古い workflow を消す | サーバー・DNS のレコード・コードは済み。ほかは残り |
 
 ステージングは作らない。利用者がおらず、A レコードが DNS only の間は、ルートを付けてデプロイしても本番に影響しないため。その間に Cloudflare のエッジに直接つないで（`curl --resolve`）、画面と API を確かめた。
 
@@ -215,7 +215,7 @@ npx wrangler secret put JWT_SECRET                        # IMAGE_URL_SECRET・O
 2. A レコードを **Proxied** に変える。ここで切り替わる
 3. `www` を `zasso-lens.com` に転送し、Always Use HTTPS を ON にする
 
-戻すときは、A レコードを DNS only に戻し、Always Use HTTPS を OFF にする（さくらのサーバーを消すまで）。
+さくらのサーバーを消したので、もう戻せない。問題があれば `npx wrangler rollback` で前の版に戻す。
 
 ### F. 確認
 
@@ -223,16 +223,15 @@ npx wrangler secret put JWT_SECRET                        # IMAGE_URL_SECRET・O
 
 登録とログインは bcrypt が重く、無料プランの CPU の上限（10ms）を超えているとみられる。今は通っているが、`Error 1102` が出たら有料プラン（月 $5〜）にする。
 
-### G. 片付け（F が通ってから。さくらには戻せなくなる）
+### G. 片付け
 
-1. `users` と `diagnoses` の件数を見て、ほかの人の登録が無いことを確かめ、dump を手元に残す
-2. A レコードを、AAAA `100::`（Proxied）に置き換える（手放した IP アドレスが他人に割り当てられても、そこを指さないように）。使っていない MX も消す
-3. さくらのサーバーとディスクを消す。**ドメインの契約は残す**
-4. さくらの古い DNS のゾーンは、ネームサーバーの変更から 2 日以上たってから消す
-5. さくらで使っていた秘密の値（OpenAI・Docker Hub・SSH の鍵）を無効にし、GitHub の Secrets から消す
-6. GitHub の Secrets に `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を入れ、`deploy-cloudflare.yml` を main への push でも動くようにする
-7. `rails/`・`nginx/`・`docker-compose*.yml`・`deploy.yml`・`rails.yml` を消し、README を直す
-8. HSTS を Cloudflare で ON にする（前は nginx が付けていた）
+- [x] A レコードを、AAAA `100::`（Proxied）に置き換える（手放した IP アドレスが他人に割り当てられても、そこを指さないように）。使っていない MX も消す
+- [x] さくらのサーバーを消す
+- [x] `nginx/`・`docker-compose*.yml`・`deploy.yml`・`rails.yml` を消し、README を直す（`rails/` は残す）
+- [ ] さくらの古い DNS のゾーンを消す（ネームサーバーの変更から 2 日以上たってから）。**ドメインの契約は残す**
+- [ ] さくらで使っていた秘密の値（OpenAI・Docker Hub・SSH の鍵）を無効にし、GitHub の Secrets から消す
+- [ ] GitHub の Secrets に `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を入れ、`deploy-cloudflare.yml` を main への push でも動くようにする
+- [ ] HSTS を Cloudflare で ON にする（前は nginx が付けていた）
 
 ## 7. 決めること
 

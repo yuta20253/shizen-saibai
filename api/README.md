@@ -1,7 +1,7 @@
 # api
 
 shizen-saibai の API。Cloudflare Workers で動かす（Hono・Drizzle・D1・R2）。
-`rails/` を置き換えるもので、URL と応答の形は Rails と同じ。移行の計画は [docs/cloudflare-migration.md](../docs/cloudflare-migration.md)。
+以前の Rails の API を置き換えたもので、URL と応答の形は Rails のときと同じ。移行の経緯は [docs/cloudflare-migration.md](../docs/cloudflare-migration.md)。
 
 ## 手元で動かす
 

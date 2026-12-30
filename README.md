@@ -19,103 +19,54 @@
 
 # Features
 
-"hoge"のセールスポイントや差別化などを説明する
+雑草の写真を送ると、AI が雑草の種類を見分け、その雑草が好む土壌から、育てやすい野菜を提案します。診断の結果は履歴に残ります。
 
-# 使用バージョン
+本番：https://zasso-lens.com
 
-* Next.js: 15.3.3
-* React: 19.1.0
-* Rails:  7.1.5
-* Ruby: 3.4.4
-* MySQL: 8.0.32
+# 構成
+
+| | 使っているもの | 場所 |
+| --- | --- | --- |
+| 画面 | Next.js 15・React 19・MUI 7 | `frontend/` |
+| API | Hono・Drizzle | `api/` |
+| データベース | Cloudflare D1（SQLite） | `api/drizzle/`（migration） |
+| 画像 | Cloudflare R2（非公開） | |
+| 雑草の判定 | OpenAI（`gpt-4o`） | |
+
+画面と API は、どちらも Cloudflare Workers で動いています。
 
 # 使い方
-* インストール方法
-```
+
+Node.js 24 を使います。Docker は要りません。
+
+```sh
 git clone git@github.com:yuta20253/shizen-saibai.git
-```
-## Rails
-
-- 開発者から.envファイルをもらう
-
-
-* サーバー立ち上げ
-```
-docker compose up -d # ※up -d後、localhost:5000でOK
+cd shizen-saibai
 ```
 
-```
-docker compose exec rails bash
-```
+1 つめのターミナルで API を動かします（http://localhost:8888/api/v1 ）。
 
-コンテナ内での操作
-```
-bin/rails db:prepare # DB作成＋マイグレーション実行
-```
-```
-bin/rails db:seed # 初期データ投入
-```
-railsのコマンドを使用するとき(例 controller作成)
-```
-bin/rails g controller todos 
-```
-(例 model作成)
-```
-bin/rails g model Todo 
-```
-
-## Next.js
-
- frontendディレクトリで
-```
-cd frontend
+```sh
+cd api
 npm ci
+cp .dev.vars.example .dev.vars   # 診断を試すときは OPENAI_API_KEY を入れる
+npm run db:setup:local           # 手元のデータベースに、テーブルと初期データを入れる
 npm run dev
 ```
 
-## API（Hono・移行中）
+2 つめのターミナルで画面を動かします（http://localhost:3000 ）。
 
-Rails の API を Hono に書き直しています。動かし方は [api/README.md](api/README.md)、計画は [docs/cloudflare-migration.md](docs/cloudflare-migration.md) を見てください。
-
-# プロジェクト構成
+```sh
+cd frontend
+npm ci
+echo 'NEXT_PUBLIC_BACKEND_URL=http://localhost:8888' > .env.local
+npm run dev
 ```
-.
-├── README.md
-├── api
-│   ├── Dockerfile
-│   ├── app
-│   └── requirements.txt
-├── docker-compose.yml
-├── frontend
-│   ├── README.md
-│   ├── app
-│   ├── next-env.d.ts
-│   ├── next.config.ts
-│   ├── node_modules
-│   ├── package-lock.json
-│   ├── package.json
-│   ├── public
-│   └── tsconfig.json
-└── rails
-    ├── Dockerfile
-    ├── Gemfile
-    ├── Gemfile.lock
-    ├── README.md
-    ├── Rakefile
-    ├── app
-    ├── bin
-    ├── config
-    ├── config.ru
-    ├── db
-    ├── entrypoint.sh
-    ├── lib
-    ├── log
-    ├── public
-    ├── spec
-    ├── storage
-    ├── tmp
-    └── vendor
-```
-# Note
 
-注意点などがあれば書く
+API の詳しい説明は [api/README.md](api/README.md) にあります。
+
+# デプロイ
+
+GitHub Actions の「Deploy to Cloudflare」を手動で動かします。先に、リポジトリの Secrets に `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を入れておく必要があります。
+
+以前は Rails とさくらのクラウドで動かしていました。`rails/` は、そのときの API を参考に残しているもので、今は使っていません。移行の経緯は [docs/cloudflare-migration.md](docs/cloudflare-migration.md) にあります。
