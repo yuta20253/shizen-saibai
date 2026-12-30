@@ -9,7 +9,7 @@
 
 **状態（2026-12-31）：** 移行は終わり、本番は Cloudflare だけで動いている。さくらのサーバーは消した。残りは「6. フェーズ 2 の進め方」の F と G。
 
-この文書は、移行の記録として残しています。文中の `rails/`・`nginx/`・`deploy.yml` などは消しました。見るときは `git show db37d08:rails/config/routes.rb` のように取り出せます。
+この文書は、移行の記録として残しています。`rails/` は参考に残していますが、本番では使っていません。`nginx/`・`docker-compose*.yml`・`deploy.yml` などは消しました。見るときは `git show db37d08:docker-compose.yml` のように取り出せます。
 
 手本は、同じ構成で移行を終えた [new-ohgetsu](https://github.com/centerRyo/new-ohgetsu) です。迷ったら [`api/`](https://github.com/centerRyo/new-ohgetsu/tree/main/api) の書き方に合わせてください。
 
@@ -175,7 +175,7 @@ OpenAI のモデルは `gpt-4o` のまま変えません。変えるなら、移
 | D. ドメイン | DNS を Cloudflare に移す（行き先はさくらのまま） | 済み |
 | E. 切り替え | 本番のルートを付け、A レコードを Proxied にする | 済み（2026-12-31） |
 | F. 確認 | 実際の写真で診断し、結果と履歴に画像が出ることを見る | **残り**（OpenAI が 429 を返している。残高の確認待ち） |
-| G. 片付け | さくらのサーバーと、Rails・nginx・古い workflow を消す | サーバー・DNS のレコード・コードは済み。ほかは残り |
+| G. 片付け | さくらのサーバーと、nginx・Docker の設定・古い workflow を消す | サーバー・DNS のレコード・コードは済み。ほかは残り |
 
 ステージングは作らない。利用者がおらず、A レコードが DNS only の間は、ルートを付けてデプロイしても本番に影響しないため。その間に Cloudflare のエッジに直接つないで（`curl --resolve`）、画面と API を確かめた。
 
@@ -227,7 +227,7 @@ npx wrangler secret put JWT_SECRET                        # IMAGE_URL_SECRET・O
 
 - [x] A レコードを、AAAA `100::`（Proxied）に置き換える（手放した IP アドレスが他人に割り当てられても、そこを指さないように）。使っていない MX も消す
 - [x] さくらのサーバーを消す
-- [x] `rails/`・`nginx/`・`docker-compose*.yml`・`deploy.yml`・`rails.yml` を消し、README を直す
+- [x] `nginx/`・`docker-compose*.yml`・`deploy.yml`・`rails.yml` を消し、README を直す（`rails/` は残す）
 - [ ] さくらの古い DNS のゾーンを消す（ネームサーバーの変更から 2 日以上たってから）。**ドメインの契約は残す**
 - [ ] さくらで使っていた秘密の値（OpenAI・Docker Hub・SSH の鍵）を無効にし、GitHub の Secrets から消す
 - [ ] GitHub の Secrets に `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を入れ、`deploy-cloudflare.yml` を main への push でも動くようにする

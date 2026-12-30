@@ -69,4 +69,4 @@ API の詳しい説明は [api/README.md](api/README.md) にあります。
 
 GitHub Actions の「Deploy to Cloudflare」を手動で動かします。先に、リポジトリの Secrets に `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を入れておく必要があります。
 
-以前は Rails とさくらのクラウドで動かしていました。移行の経緯は [docs/cloudflare-migration.md](docs/cloudflare-migration.md) にあります。
+以前は Rails とさくらのクラウドで動かしていました。`rails/` は、そのときの API を参考に残しているもので、今は使っていません。移行の経緯は [docs/cloudflare-migration.md](docs/cloudflare-migration.md) にあります。
